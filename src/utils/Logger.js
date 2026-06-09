@@ -1,26 +1,10 @@
-import winston, { Logger as WinstonLogger } from 'winston';
+import winston from 'winston';
 import path from 'path';
 
-type LogLevel = 'error' | 'warn' | 'info' | 'http' | 'verbose' | 'debug' | 'silly';
-
-interface LoggerOptions {
-  /** Minimum log seviyesi. Env > option > 'info' önceliğiyle çözülür. */
-  level?: LogLevel;
-  /** Konsola yazılsın mı? (CI'da kapatmak isteyebilirsin) */
-  console?: boolean;
-  /** Dosyaya yazılsın mı? */
-  file?: boolean;
-  /** Log dosyalarının yazılacağı dizin. */
-  logDir?: string;
-}
-
 class Logger {
-  private static instance: Logger;
-  private readonly winstonLogger: WinstonLogger;
-
-  private constructor(options: LoggerOptions = {}) {
+  constructor(options = {}) {
     const {
-      level = (process.env.LOG_LEVEL as LogLevel) || 'info',
+      level = process.env.LOG_LEVEL || 'info',
       console: enableConsole = true,
       file: enableFile = true,
       logDir = path.resolve(process.cwd(), 'logs'),
@@ -46,7 +30,7 @@ class Logger {
     // ── Dosya için: makine tarafından okunabilir JSON ──
     const fileFormat = winston.format.combine(baseFormat, winston.format.json());
 
-    const transports: winston.transport[] = [];
+    const transports = [];
 
     if (enableConsole) {
       transports.push(new winston.transports.Console({ format: consoleFormat }));
@@ -83,7 +67,7 @@ class Logger {
   }
 
   /** Singleton erişimi. */
-  public static getInstance(options?: LoggerOptions): Logger {
+  static getInstance(options) {
     if (!Logger.instance) {
       Logger.instance = new Logger(options);
     }
@@ -95,38 +79,37 @@ class Logger {
    * Eklediğin alanlar o logger'dan çıkan tüm loglara otomatik iliştirilir.
    *   const log = logger.child({ test: 'login flow' });
    */
-  public child(meta: Record<string, unknown>): WinstonLogger {
+  child(meta) {
     return this.winstonLogger.child(meta);
   }
 
-  public error(message: string, meta?: Record<string, unknown>): void {
+  error(message, meta) {
     this.winstonLogger.error(message, meta);
   }
 
-  public warn(message: string, meta?: Record<string, unknown>): void {
+  warn(message, meta) {
     this.winstonLogger.warn(message, meta);
   }
 
-  public info(message: string, meta?: Record<string, unknown>): void {
+  info(message, meta) {
     this.winstonLogger.info(message, meta);
   }
 
-  public http(message: string, meta?: Record<string, unknown>): void {
+  http(message, meta) {
     this.winstonLogger.http(message, meta);
   }
 
-  public debug(message: string, meta?: Record<string, unknown>): void {
+  debug(message, meta) {
     this.winstonLogger.debug(message, meta);
   }
 
   /** Ham Winston örneğine ihtiyaç duyarsan. */
-  public get raw(): WinstonLogger {
+  get raw() {
     return this.winstonLogger;
   }
 }
 
 /** Tüm projede paylaşılan tek logger örneği. */
-export const logger = Logger.getInstance();
+const logger = Logger.getInstance();
 
-/** Özel yapılandırma gerekirse */
-export { Logger, type LoggerOptions, type LogLevel };
+export { Logger, logger };
